@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<beans xmlns="http://www.springframework.org/schema/beans"
+	xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+	xsi:schemaLocation="http://www.springframework.org/schema/beans http://www.springframework.org/schema/beans/spring-beans.xsd">
+
+	<bean class="com.NBC.beans.Teller" id="teller01">
+
+		<property name="tellerid" value="110902" />
+		<property name="tellername" value="Gaurav Zade" />
+		<property name="usertype" value="1" />
+		<property name="capability" value="16" />
+	</bean>
+
+</beans>

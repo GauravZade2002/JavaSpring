@@ -1,0 +1,15 @@
+package com.NBC.NewBranchChannel;
+
+import org.springframework.context.annotation.ClassPathBeanDefinitionScanner;
+import org.springframework.context.aot.ApplicationContextAotGenerator;
+import org.springframework.context.support.ClassPathXmlApplicationContext;
+
+/**
+ * Hello world!
+ */
+public class App {
+    public static void main(String[] args) {
+    	String config="/com/NBC/resources/ApplicationContext.xml"
+        ApplicationContextAotGenerator con = ClassPathXmlApplicationContext();
+    }
+}

@@ -1,0 +1,28 @@
+package in.nbc.Controller;
+
+import javax.servlet.annotation.WebServlet;
+import javax.servlet.http.HttpServlet;
+import javax.servlet.http.HttpServletRequest;
+import javax.servlet.http.HttpServletResponse;
+
+import in.nbc.DBCon.dbConnection;
+
+@WebServlet
+public class Register extends HttpServlet {
+	
+	
+	protected void doPost(HttpServletRequest req, HttpServletResponse res) {
+		String name=req.getParameter("name");
+		String email=req.getParameter("email");
+		String password=req.getParameter("password");
+		String address=req.getParameter("address");
+		try {
+			
+			Connection con = dbConnection.getConnection();
+			
+		}catch(Exception e) {
+			e.printStackTrace();
+		}
+		
+	}
+}

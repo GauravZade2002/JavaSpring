@@ -1,0 +1,15 @@
+package in.nbc.DBCon;
+
+public class Connection {
+	
+	public static Connection getConnection() {
+		Connection con = null;
+		try {
+			
+		}catch(Exception e) {
+			e.printStackTrace();
+		}
+		
+		return con;
+	}
+}

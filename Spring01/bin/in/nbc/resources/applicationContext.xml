@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<beans xmlns="http://www.springframework.org/schema/beans"
+       xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+       xsi:schemaLocation="
+           http://www.springframework.org/schema/beans
+           https://www.springframework.org/schema/beans/spring-beans.xsd">
+
+    <bean class="in.nbc.beans.TellerDetails" id="tellerDetails01">
+        <property name="userType" value="1" />
+        <property name="usercapability" value="16" />
+        <property name="def_pass" value="1" />
+        <property name="name" value="110902" />
+    </bean>
+    
+    <bean class="in.nbc.beans.Teller" id="teller01">
+    	<property name="tellerId" value="110902" />
+        <property name="tellerName" value="gaurav zade" />
+        <property name="tellerdetails" ref="tellerDetails01" />
+    </bean>
+
+    
+
+</beans>
