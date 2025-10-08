@@ -1,0 +1,173 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8" />
+  <title>OTP encrypt/decrypt demo</title>
+  <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+  <style>
+    body { font-family: Arial, sans-serif; padding: 20px; max-width: 650px; }
+    input, button { padding: 8px; margin: 4px 0; width: 100%; box-sizing: border-box; }
+    pre { background:#f4f4f4; padding:10px; }
+  </style>
+</head>
+<body>
+  <h2>OTP encrypt/decrypt (Web Crypto + jQuery)</h2>
+
+  <label>OTP (6 digits):</label>
+  <input id="otp" maxlength="6" placeholder="123456" />
+
+  <label>Passphrase (used to derive key)</label>
+  <input id="pass" placeholder="enter passphrase (or get from server)" />
+
+  <button id="encryptBtn">Encrypt OTP</button>
+  <button id="decryptBtn">Decrypt OTP</button>
+
+  <h3>Output</h3>
+  <div>
+    <strong>Encrypted (Base64):</strong>
+    <pre id="encOut"></pre>
+    <strong>Decrypted OTP:</strong>
+    <pre id="decOut"></pre>
+  </div>
+
+<script>
+/*
+ Helper utilities: bytes <-> base64 and concat
+*/
+function bufToBase64(buffer) {
+  const bytes = new Uint8Array(buffer);
+  let binary = '';
+  for (let i = 0; i < bytes.byteLength; i++) binary += String.fromCharCode(bytes[i]);
+  return btoa(binary);
+}
+function base64ToBuf(b64) {
+  const binary = atob(b64);
+  const len = binary.length;
+  const bytes = new Uint8Array(len);
+  for (let i = 0; i < len; i++) bytes[i] = binary.charCodeAt(i);
+  return bytes.buffer;
+}
+function concatBuffers(...buffers) {
+  let total = 0;
+  for (const b of buffers) total += b.byteLength;
+  const tmp = new Uint8Array(total);
+  let offset = 0;
+  for (const b of buffers) {
+    tmp.set(new Uint8Array(b), offset);
+    offset += b.byteLength;
+  }
+  return tmp.buffer;
+}
+
+/*
+ Derive an AES-GCM key from a passphrase using PBKDF2.
+ Returns a CryptoKey.
+*/
+async function deriveKeyFromPassphrase(passphrase, salt, iterations=200000) {
+  const enc = new TextEncoder();
+  const passKey = await crypto.subtle.importKey(
+    'raw', enc.encode(passphrase), {name: 'PBKDF2'}, false, ['deriveKey']
+  );
+  const key = await crypto.subtle.deriveKey(
+    {
+      name: 'PBKDF2',
+      salt: salt,
+      iterations: iterations,
+      hash: 'SHA-256'
+    },
+    passKey,
+    { name: 'AES-GCM', length: 256 },
+    false,
+    ['encrypt','decrypt']
+  );
+  return key;
+}
+
+/*
+ Encrypt plaintext (string). Returns base64 of (salt||iv||ciphertext).
+ - salt: 16 bytes (for PBKDF2)
+ - iv: 12 bytes (AES-GCM recommended)
+*/
+async function encryptOtp(plainText, passphrase) {
+  if (typeof plainText !== 'string') throw new Error('plainText must be string');
+  const enc = new TextEncoder();
+  const salt = crypto.getRandomValues(new Uint8Array(16));
+  const iv = crypto.getRandomValues(new Uint8Array(12));
+  const key = await deriveKeyFromPassphrase(passphrase, salt);
+  const ciphertext = await crypto.subtle.encrypt(
+    { name: 'AES-GCM', iv: iv },
+    key,
+    enc.encode(plainText)
+  );
+  // combine salt + iv + ciphertext
+  const combined = concatBuffers(salt.buffer, iv.buffer, ciphertext);
+  return bufToBase64(combined);
+}
+
+/*
+ Decrypts the base64 produced by encryptOtp.
+ Returns decrypted string (e.g., "123456").
+*/
+async function decryptOtp(b64Combined, passphrase) {
+  const combinedBuf = base64ToBuf(b64Combined);
+  const combined = new Uint8Array(combinedBuf);
+  // extract salt (16), iv (12), rest is ciphertext
+  const salt = combined.slice(0, 16).buffer;
+  const iv = combined.slice(16, 28).buffer;
+  const ciphertext = combined.slice(28).buffer;
+  const key = await deriveKeyFromPassphrase(passphrase, salt);
+  const plainBuf = await crypto.subtle.decrypt(
+    { name: 'AES-GCM', iv: new Uint8Array(iv) },
+    key,
+    ciphertext
+  );
+  const dec = new TextDecoder();
+  return dec.decode(plainBuf);
+}
+
+/* jQuery UI wiring */
+$(function(){
+  $('#encryptBtn').click(async function(){
+    const otp = $('#otp').val().trim();
+    const pass = $('#pass').val();
+    $('#encOut').text('');
+    $('#decOut').text('');
+    if (!/^\d{6}$/.test(otp)) {
+      alert('OTP must be exactly 6 digits.');
+      return;
+    }
+    if (!pass) {
+      alert('Enter a passphrase (or provide key from server).');
+      return;
+    }
+    try {
+      const enc = await encryptOtp(otp, pass);
+      $('#encOut').text(enc);
+    } catch (err) {
+      alert('Encryption failed: ' + err.message);
+    }
+  });
+
+  $('#decryptBtn').click(async function(){
+    const enc = $('#encOut').text().trim();
+    const pass = $('#pass').val();
+    $('#decOut').text('');
+    if (!enc) {
+      alert('No encrypted value to decrypt (fill Encrypted output first).');
+      return;
+    }
+    if (!pass) {
+      alert('Enter the passphrase used for encryption.');
+      return;
+    }
+    try {
+      const dec = await decryptOtp(enc, pass);
+      $('#decOut').text(dec);
+    } catch (err) {
+      alert('Decryption failed: ' + err.message);
+    }
+  });
+});
+</script>
+</body>
+</html>
