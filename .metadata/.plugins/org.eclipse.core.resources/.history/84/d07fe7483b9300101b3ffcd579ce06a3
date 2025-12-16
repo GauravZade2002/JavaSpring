@@ -1,9 +1,0 @@
-package com.NBC.RowMapper;
-
-import org.springframework.jdbc.core.RowMapper;
-
-public class TellerRowMapper implements RowMapper<Teller> {
-
-	
-
-}

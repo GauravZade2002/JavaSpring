@@ -1,6 +1,0 @@
-package com.NBC.Resources;
-
-@Configuration
-public class SpringConfig {
-
-}
